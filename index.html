@@ -169,7 +169,7 @@ document.querySelectorAll('#wx button').forEach(b=>b.onclick=()=>{wmode=b.datase
 apply();getWx();setInterval(getWx,900000);setInterval(apply,60000);
 
 // ===== Google Calendar & Tasks =====
-const CLIENT_ID='ISI_CLIENT_ID_DI_SINI.apps.googleusercontent.com';
+const CLIENT_ID='860372169769-gu2rg10mbjqq9tbfud7frehcd3rolcer.apps.googleusercontent.com';
 let tc=null,tokExp=0,gnote='Sambungkan Google untuk melihat acara dan tugasmu.';
 function gmsg(t){gnote=t;agenda()}
 function gState(on){G=on;$('gc').textContent=on?'TERSAMBUNG ✓':(S.get('gconn',0)?'SAMBUNG ULANG':'SAMBUNG GOOGLE');$('gc').classList.toggle('ok',on);
