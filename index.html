@@ -51,6 +51,7 @@ li.td button{padding:0 6px;font-size:16px}
 .jur textarea{height:90px;border:2px dashed #1a1226;background:#fff8;width:100%;font:inherit;padding:4px;color:var(--ink)}
 td[data-d]{cursor:pointer}td.ev{position:relative}td.ev::after{content:'';position:absolute;bottom:0;left:50%;width:5px;height:5px;margin-left:-2px;background:var(--accent);border:1px solid #1a1226}td.sel{outline:2px solid #1a1226;outline-offset:-2px}#ag div{padding:1px 0;border-bottom:1px dashed #1a122633}#ag b{font-weight:normal;color:var(--blue)}.sticky{min-height:60px}#lc{padding-bottom:70px}#lc .jur{flex:1;display:flex;flex-direction:column;min-height:120px}#lc .jur .b{flex:1;display:flex;flex-direction:column;min-height:0}#lc .jur textarea{flex:1;height:auto;resize:none;font-size:1.1em}#gc.ok{background:var(--green);color:#fff}
 #room{position:fixed;left:0;top:0;width:100vw;height:calc(100vh - var(--tb,48px));object-fit:cover;object-position:center bottom;image-rendering:pixelated;z-index:0}.wrap{position:relative;z-index:1}.jur h3{background:#7a4a28}.jur textarea{height:80px}#tl{max-height:18vh;overflow:auto}
+#evm{position:fixed;inset:0;background:#0009;z-index:10;display:flex;align-items:center;justify-content:center}#evm[hidden]{display:none}#evm .win{width:min(420px,92vw)}#evm label{display:block;margin-bottom:6px}#evm input,#evm textarea{display:block;width:100%;font:inherit;border:2px solid #1a1226;background:#fff8;padding:2px 6px;color:var(--ink)}#evm textarea{height:70px;resize:none}.r2{display:flex;gap:8px}.r2 label{flex:1}#em{min-height:1.3em;color:var(--red);margin-bottom:6px}
 #wx{flex-wrap:wrap;gap:3px}#wx button{font-size:15px;padding:0 5px}#wx button.on{background:#1a1226;color:#fff}
 .cl1{animation:dr 40s linear infinite alternate}.cl2{animation:dr 55s linear infinite alternate-reverse}
 @keyframes dr{from{transform:translateX(-14px)}to{transform:translateX(22px)}}
@@ -81,11 +82,17 @@ td[data-d]{cursor:pointer}td.ev{position:relative}td.ev::after{content:'';positi
    <div id="pomo">25:00</div><div class="bar"><i id="pb" style="background:var(--red)"></i></div>
    <div class="row"><button id="ps">MULAI</button><button id="pr">ULANG</button></div>
    <div id="pn" style="text-align:center;margin-top:6px">0 sesi hari ini</div></div></div>
-  <div class="win h-b"><h3>AGENDA <span id="agd"></span></h3><div class="b"><div class="row" style="justify-content:flex-start;margin:0 0 6px;flex-wrap:wrap"><button id="gc" style="font-size:15px">SAMBUNG GOOGLE</button><button id="ex" style="font-size:15px">EKSPOR</button><button id="im" style="font-size:15px">IMPOR</button></div><input type="file" id="imf" accept=".json" hidden><div id="ag" style="max-height:20vh;overflow:auto"></div></div></div>
+  <div class="win h-b"><h3>AGENDA <span id="agd"></span></h3><div class="b"><div class="row" style="justify-content:flex-start;margin:0 0 6px;flex-wrap:wrap"><button id="gc" style="font-size:15px">SAMBUNG GOOGLE</button><button id="ea" style="font-size:15px">+ ACARA</button><button id="ex" style="font-size:15px">EKSPOR</button><button id="im" style="font-size:15px">IMPOR</button></div><input type="file" id="imf" accept=".json" hidden><div id="ag" style="max-height:20vh;overflow:auto"></div></div></div>
   <div class="sticky y"><h4>CATATAN</h4><textarea id="n1" placeholder="Tulis catatan…"></textarea></div>
   <div class="sticky p"><h4>CATATAN</h4><textarea id="n2" placeholder="Tulis catatan…"></textarea></div>
  </div>
 </div>
+<div id="evm" hidden><div class="win h-b"><h3>ACARA BARU</h3><div class="b">
+<label>Judul<input id="et" maxlength="200"></label><label>Tanggal<input id="ed" type="date"></label>
+<div class="r2"><label>Mulai<input id="es" type="time"></label><label>Selesai<input id="ee" type="time"></label></div>
+<div style="opacity:.7;margin:-2px 0 6px">Kosongkan jam untuk acara sepanjang hari.</div>
+<label>Catatan<textarea id="en"></textarea></label><div id="em"></div>
+<div class="row" style="margin-top:0"><button id="esv">SIMPAN</button><button id="ecn">BATAL</button></div></div></div></div>
 <script>
 const $=id=>document.getElementById(id);
 const S={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -152,7 +159,7 @@ document.querySelectorAll('#wx button').forEach(b=>b.onclick=()=>{wmode=b.datase
 apply();getWx();setInterval(getWx,900000);setInterval(apply,60000);
 
 // ===== Google Calendar & Tasks =====
-const CLIENT_ID='860372169769-gu2rg10mbjqq9tbfud7frehcd3rolcer.apps.googleusercontent.com';
+const CLIENT_ID='ISI_CLIENT_ID_DI_SINI.apps.googleusercontent.com';
 let tc=null,tokExp=0,gnote='Sambungkan Google untuk melihat acara dan tugasmu.';
 function gmsg(t){gnote=t;agenda()}
 function gState(on){G=on;$('gc').textContent=on?'TERSAMBUNG ✓':(S.get('gconn',0)?'SAMBUNG ULANG':'SAMBUNG GOOGLE');$('gc').classList.toggle('ok',on);
@@ -167,9 +174,9 @@ Object.keys(EV).forEach(k=>{if(k.startsWith(y+'-'+p(m+1)+'-'))delete EV[k]});
 (j.items||[]).forEach(e=>{if(e.status=='cancelled'||!e.start)return;const ad=!!e.start.date,a=ad?new Date(e.start.date+'T00:00'):new Date(e.start.dateTime),z=ad?new Date(e.end.date+'T00:00'):a;
 const n=ad?Math.max(1,Math.round((z-a)/864e5)):1;for(let i=0;i<n;i++){const d=new Date(a.getFullYear(),a.getMonth(),a.getDate()+i),k=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());(EV[k]=EV[k]||[]).push({t:e.summary||'(tanpa judul)',h:ad?'':p(a.getHours())+':'+p(a.getMinutes())})}});
 cal();agenda()}catch(e){}}
-$('cal').onclick=e=>{const k=e.target.dataset&&e.target.dataset.d;if(k){sel=k;cal();agenda()}};
+let lastK='',lastT=0;$('cal').onclick=e=>{const k=e.target.dataset&&e.target.dataset.d;if(k){const n=Date.now();if(k==lastK&&n-lastT<450){lastT=0;openEv(k);return}lastK=k;lastT=n;sel=k;cal();agenda()}};
 function loadGis(cb){if(window.google&&google.accounts)return cb();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=cb;s.onerror=()=>gmsg('Gagal memuat layanan Google. Cek internet.');document.head.append(s)}
-function initTc(){tc=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:'https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/tasks',
+function initTc(){tc=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/tasks',
 callback:r=>{if(r.error){gState(false);gmsg('Login gagal: '+r.error);return}tok=r.access_token;tokExp=Date.now()+(r.expires_in-120)*1000;S.set('gconn',1);gState(true);loadTasks();loadEv(cy,cmn)},
 error_callback:()=>{gState(false);gmsg('Login dibatalkan atau popup diblokir. Klik tombol untuk mencoba lagi.')}})}
 const okEnv=!CLIENT_ID.startsWith('ISI_')&&/^https?:/.test(location.protocol);
@@ -190,6 +197,28 @@ $('ex').onclick=()=>{const o={};try{for(let i=0;i<localStorage.length;i++){const
 const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='meja-pixel-cadangan-'+td()+'.json';a.click()};
 $('im').onclick=()=>$('imf').click();
 $('imf').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);let n=0;for(const k in o)if(OKK.test(k)&&typeof o[k]=='string'){localStorage.setItem(k,o[k]);n++}alert(n?'Cadangan dimuat ('+n+' item). Halaman dimuat ulang.':'File tidak berisi data yang dikenali.');if(n)location.reload()}catch(err){alert('File cadangan tidak valid.')}};r.readAsText(f)};
+
+// ===== tambah acara =====
+function openEv(k){if(!G){gmsg('Sambungkan Google dulu untuk menambah acara.');return}
+$('et').value='';$('ed').value=k;$('es').value='';$('ee').value='';$('en').value='';$('em').textContent='';$('evm').hidden=false;$('et').focus()}
+async function saveEv(){const t=$('et').value.trim(),d=$('ed').value,s0=$('es').value,e0=$('ee').value,n=$('en').value.trim(),m=$('em');
+if(!t){m.textContent='Judul wajib diisi.';return}if(!d){m.textContent='Tanggal wajib diisi.';return}
+const body={summary:t};if(n)body.description=n;
+if(!s0&&!e0){const nx=new Date(d+'T00:00');nx.setDate(nx.getDate()+1);body.start={date:d};body.end={date:dk(nx)}}
+else{if(!s0){m.textContent='Isi jam mulai, atau kosongkan kedua jam.';return}
+let en=e0;if(!en){const q=new Date(d+'T'+s0);q.setHours(q.getHours()+1);en=q.getDate()==new Date(d+'T00:00').getDate()?p(q.getHours())+':'+p(q.getMinutes()):'23:59'}
+if(en<=s0){m.textContent='Jam selesai harus setelah jam mulai.';return}
+const tz=Intl.DateTimeFormat().resolvedOptions().timeZone;body.start={dateTime:d+'T'+s0+':00',timeZone:tz};body.end={dateTime:d+'T'+en+':00',timeZone:tz}}
+m.textContent='Menyimpan…';
+try{const r=await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events',{method:'POST',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify(body)});
+if(r.status==401){gState(false);gmsg('Sesi Google habis. Klik SAMBUNG ULANG.');m.textContent='Sesi Google habis. Sambung ulang, lalu coba lagi.';return}
+if(r.status==403){m.textContent='Izin kalender belum cukup. Klik SAMBUNG ULANG dan setujui izin baru.';return}
+if(!r.ok)throw 0;
+cy=+d.slice(0,4);cmn=+d.slice(5,7)-1;sel=d;$('evm').hidden=true;await loadEv(cy,cmn)}
+catch(e){m.textContent='Gagal menyimpan. Isian masih ada, coba lagi.'}}
+$('ea').onclick=()=>openEv(sel);$('esv').onclick=saveEv;$('ecn').onclick=()=>{$('evm').hidden=true};
+$('evm').onclick=e=>{if(e.target.id=='evm')$('evm').hidden=true};$('et').onkeydown=e=>{if(e.key=='Enter')saveEv()};
+document.addEventListener('keydown',e=>{if(e.key=='Escape')$('evm').hidden=true});
 (function(){
 const W=480,H=270,cv=document.getElementById('room'),x=cv.getContext('2d');
 const R=(a,b,w,h,c,al=1)=>{x.globalAlpha=al;x.fillStyle=c;x.fillRect(Math.round(a),Math.round(b),w,h)};
